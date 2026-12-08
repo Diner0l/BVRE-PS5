@@ -93,6 +93,7 @@
       <select id="preset">
         <option value="1440" data-i="q1440"></option>
         <option value="1080" data-i="q1080"></option>
+        <option value="2160" data-i="q2160"></option>
       </select>
     </div>
     <div>
@@ -161,7 +162,7 @@ en: {
   st_stopping: 'Stopping…', st_muxing: 'Saving the file…', btn_start: '● Start recording', btn_stop: '■ Stop',
   free: 'Free in the save folder: {gb} GB ≈ {h} h {m} min of recording',
   name_label: 'File name (optional)', name_ph: 'e.g. drive1', quality: 'Quality',
-  q1440: '1440p · up to 70 Mbit/s to the PC, up to 100 Mbit/s on the PS5', q1080: '1080p · smaller files',
+  q1440: '1440p · up to 70 Mbit/s to the PC, up to 100 Mbit/s on the PS5', q1080: '1080p · smaller files', q2160: '4K · experimental, needs a 4K TV (falls back to 1440p otherwise)',
   target: 'Where to record', t_pc: 'To the PC (video goes over the network)', t_ps5: 'On the PS5 (no network, fetch later)',
   ps5recs: 'Recordings on the PS5', refresh: 'refresh', live: '● Recording started on the PS5: {name} · {time} · {mb} MB  ', stop_small: '■ stop',
   fetching: 'Fetching {name}: {done} of {total} MB', speed: ' ({s} MB/s)', converting: 'Converting {name} to mp4…', done: 'Done: {file}', failed: 'Failed: {error}',
@@ -204,7 +205,7 @@ zh: {
   st_stopping: '正在停止…', st_muxing: '正在保存文件…', btn_start: '● 开始录制', btn_stop: '■ 停止',
   free: '保存文件夹剩余空间：{gb} GB ≈ 可录 {h} 小时 {m} 分钟',
   name_label: '文件名（可留空）', name_ph: '例如 drive1', quality: '画质',
-  q1440: '1440p · 录到电脑最高 70 Mbit/s，录在 PS5 上最高 100 Mbit/s', q1080: '1080p · 文件更小',
+  q1440: '1440p · 录到电脑最高 70 Mbit/s，录在 PS5 上最高 100 Mbit/s', q1080: '1080p · 文件更小', q2160: '4K · 实验性，需要 4K 电视（否则自动改为 1440p）',
   target: '录制位置', t_pc: '录到电脑（视频通过网络传输）', t_ps5: '直接录在 PS5 上（不走网络，之后再取回）',
   ps5recs: 'PS5 上的录像', refresh: '刷新', live: '● PS5 上启动的录制进行中：{name} · {time} · {mb} MB  ', stop_small: '■ 停止',
   fetching: '正在取回 {name}：{done} / {total} MB', speed: '（{s} MB/s）', converting: '正在将 {name} 转为 mp4…', done: '完成：{file}', failed: '失败：{error}',
@@ -246,7 +247,7 @@ ja: {
   st_stopping: '停止中…', st_muxing: 'ファイルを保存中…', btn_start: '● 録画開始', btn_stop: '■ 停止',
   free: '保存フォルダの空き：{gb} GB ≈ 約 {h} 時間 {m} 分の録画',
   name_label: 'ファイル名（空欄可）', name_ph: '例：drive1', quality: '画質',
-  q1440: '1440p · PC へは最大 70 Mbit/s、PS5 本体では最大 100 Mbit/s', q1080: '1080p · ファイルが小さい',
+  q1440: '1440p · PC へは最大 70 Mbit/s、PS5 本体では最大 100 Mbit/s', q1080: '1080p · ファイルが小さい', q2160: '4K · 実験的、4K テレビが必要（それ以外は 1440p になります）',
   target: '録画先', t_pc: 'PC へ（映像はネットワーク経由）', t_ps5: 'PS5 本体へ（ネットワーク不要・後で取り込み）',
   ps5recs: 'PS5 内の録画', refresh: '更新', live: '● PS5 で開始した録画が進行中：{name} · {time} · {mb} MB  ', stop_small: '■ 停止',
   fetching: '{name} を取り込み中：{done} / {total} MB', speed: '（{s} MB/s）', converting: '{name} を mp4 に変換中…', done: '完了：{file}', failed: '失敗：{error}',
@@ -288,7 +289,7 @@ ru: {
   st_stopping: 'Останавливаю…', st_muxing: 'Собираю файл…', btn_start: '● Начать запись', btn_stop: '■ Остановить',
   free: 'Свободно в папке записей: {gb} ГБ ≈ {h} ч {m} мин записи',
   name_label: 'Название файла (можно пусто)', name_ph: 'например, drive1', quality: 'Качество',
-  q1440: '1440p · до 70 Мбит на ПК, до 100 Мбит на PS5', q1080: '1080p · файлы меньше',
+  q1440: '1440p · до 70 Мбит на ПК, до 100 Мбит на PS5', q1080: '1080p · файлы меньше', q2160: '4K · экспериментально, нужен 4K-телевизор (иначе будет 1440p)',
   target: 'Куда писать', t_pc: 'На ПК (видео идёт по сети)', t_ps5: 'Прямо на PS5 (без сети, потом забрать)',
   ps5recs: 'Записи на PS5', refresh: 'обновить', live: '● Идёт запись, запущенная с PS5: {name} · {time} · {mb} МБ  ', stop_small: '■ остановить',
   fetching: 'Забираю {name}: {done} из {total} МБ', speed: ' ({s} МБ/с)', converting: 'Собираю {name} в mp4…', done: 'Готово: {file}', failed: 'Не получилось: {error}',
@@ -330,7 +331,7 @@ es: {
   st_stopping: 'Deteniendo…', st_muxing: 'Guardando el archivo…', btn_start: '● Empezar a grabar', btn_stop: '■ Detener',
   free: 'Libre en la carpeta de grabaciones: {gb} GB ≈ {h} h {m} min de grabación',
   name_label: 'Nombre del archivo (opcional)', name_ph: 'p. ej. drive1', quality: 'Calidad',
-  q1440: '1440p · hasta 70 Mbit/s en el PC, hasta 100 Mbit/s en la PS5', q1080: '1080p · archivos más pequeños',
+  q1440: '1440p · hasta 70 Mbit/s en el PC, hasta 100 Mbit/s en la PS5', q1080: '1080p · archivos más pequeños', q2160: '4K · experimental, requiere un televisor 4K (si no, 1440p)',
   target: 'Dónde grabar', t_pc: 'En el PC (el vídeo va por la red)', t_ps5: 'En la PS5 (sin red, se recupera después)',
   ps5recs: 'Grabaciones en la PS5', refresh: 'actualizar', live: '● Grabación iniciada en la PS5: {name} · {time} · {mb} MB  ', stop_small: '■ detener',
   fetching: 'Recuperando {name}: {done} de {total} MB', speed: ' ({s} MB/s)', converting: 'Convirtiendo {name} a mp4…', done: 'Listo: {file}', failed: 'Error: {error}',
@@ -372,7 +373,7 @@ it: {
   st_stopping: 'Arresto…', st_muxing: 'Salvataggio del file…', btn_start: '● Avvia registrazione', btn_stop: '■ Ferma',
   free: 'Spazio libero nella cartella: {gb} GB ≈ {h} h {m} min di registrazione',
   name_label: 'Nome del file (facoltativo)', name_ph: 'es. drive1', quality: 'Qualità',
-  q1440: '1440p · fino a 70 Mbit/s sul PC, fino a 100 Mbit/s sulla PS5', q1080: '1080p · file più piccoli',
+  q1440: '1440p · fino a 70 Mbit/s sul PC, fino a 100 Mbit/s sulla PS5', q1080: '1080p · file più piccoli', q2160: '4K · sperimentale, serve un TV 4K (altrimenti 1440p)',
   target: 'Dove registrare', t_pc: 'Sul PC (il video passa dalla rete)', t_ps5: 'Sulla PS5 (senza rete, da recuperare dopo)',
   ps5recs: 'Registrazioni sulla PS5', refresh: 'aggiorna', live: '● Registrazione avviata dalla PS5: {name} · {time} · {mb} MB  ', stop_small: '■ ferma',
   fetching: 'Recupero di {name}: {done} di {total} MB', speed: ' ({s} MB/s)', converting: 'Conversione di {name} in mp4…', done: 'Fatto: {file}', failed: 'Non riuscito: {error}',

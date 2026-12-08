@@ -117,7 +117,8 @@ static uint32_t apply_resolution(unsigned char*p,uint32_t resolution,uint32_t fp
  /* Local change: optional rate-control overrides from /data/playbridge-rc.txt (key=value per line: rate, budget, initial, minqp).
     The rate group starts at 0xb8: +0x10 bitrate, +0x14 budget, +0x18 initial (one frame's bits by default), +0x1c min QP, +0x20 max QP. */
  uint32_t budget=rate,initial=frame_bits,minqp=0,maxqp=0,framebudget=FRAME_BYTE_BUDGET;
- {FILE*rc=local_mode?fopen("/data/playbridge-rc-local.txt","r"):0;if(!rc)rc=fopen("/data/playbridge-rc.txt","r");if(rc){char key[32];unsigned long v;
+ {FILE*rc=resolution==RESOLUTION_2160P?fopen("/data/playbridge-rc-4k.txt","r"):0;   /* 2026-12-09: 4K has its own (more careful) settings */
+  if(!rc&&local_mode)rc=fopen("/data/playbridge-rc-local.txt","r");if(!rc)rc=fopen("/data/playbridge-rc.txt","r");if(rc){char key[32];unsigned long v;
   while(fscanf(rc," %31[^=]=%lu",key,&v)==2){if(!strcmp(key,"rate"))rate=(uint32_t)v;else if(!strcmp(key,"budget"))budget=(uint32_t)v;
    else if(!strcmp(key,"initial"))initial=(uint32_t)v;else if(!strcmp(key,"minqp"))minqp=(uint32_t)v;
    /* 2026-12-08: at minqp 8 the 1 s keyframes reach 1.3 MB, over the 1 MiB budget, and the encoder skipped the next frame each time. */

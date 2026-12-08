@@ -22,9 +22,12 @@ PS5_DIR = '/data/pbrec'    # console recordings: NAME.psav, next.txt (name), sto
 # Rate-control files read by the payload. Written only when missing, so your own edits stay.
 RC_PC = 'rate=70000000\nbudget=140000000\ninitial=8000000\nminqp=16\n'                       # stream to the PC (Wi-Fi friendly)
 RC_LOCAL = 'rate=100000000\nbudget=200000000\ninitial=8000000\nminqp=6\nmaxqp=16\nframebudget=2031616\n'  # on the console: max quality
+# 4K (experimental, untested): bigger frames, so a higher minimum quantizer keeps keyframes under the PS5's 2 MiB frame limit
+RC_4K = 'rate=80000000\nbudget=160000000\ninitial=8000000\nminqp=14\nframebudget=2031616\n'
 PRESETS = {  # resolution, codec, Mbit/s asked from PlayBridge (it accepts only a few values; the rc files above set the real target)
     '1440': ('1440', 'h264', 50),
     '1080': ('1080', 'h264', 30),
+    '2160': ('2160', 'h264', 80),   # experimental: needs a 4K output; the console falls back to 1440p otherwise
 }
 
 
@@ -200,6 +203,7 @@ def ensure_rc_files(f):
     have = ftp_files(f, '/data')
     if 'playbridge-rc.txt' not in have: ftp_put(f, '/data/playbridge-rc.txt', RC_PC.encode())
     if 'playbridge-rc-local.txt' not in have: ftp_put(f, '/data/playbridge-rc-local.txt', RC_LOCAL.encode())
+    if 'playbridge-rc-4k.txt' not in have: ftp_put(f, '/data/playbridge-rc-4k.txt', RC_4K.encode())
 
 
 def ensure_playbridge():
@@ -455,7 +459,7 @@ def start_ps5(name, preset):
         finally: ftp_quit(f)
         if not ensure_playbridge(): raise UErr('capture_not_started')
         res, codec, mbps = PRESETS[preset]
-        word = {'1080': 4, '1440': 5}[res] | (1 if codec == 'hevc' else 0) << 8 | (1 | 4) << 16   # OPTION_NOTIFY | OPTION_LOCAL
+        word = {'1080': 4, '1440': 5, '2160': 6}[res] | (1 if codec == 'hevc' else 0) << 8 | (1 | 4) << 16   # OPTION_NOTIFY | OPTION_LOCAL
         s = socket.create_connection((PS5, 9076), timeout=5)
         s.sendall(struct.pack('<4sIII', b'PBO1', 60, mbps * 1_000_000, word)); time.sleep(0.3); s.close()
         for _ in range(40):

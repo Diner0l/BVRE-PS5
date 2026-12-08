@@ -46,8 +46,11 @@ shows what happened and whether the network, the PC's disk or the console was at
 * **The recording resolution depends on your screen.** The capture follows the console's video output, and the PS5
   offers only the resolutions your TV or monitor accepts:
   * a 1080p TV or monitor gives 1080p recordings;
-  * a 1440p monitor, or a 4K TV with the output set to 1440p or 2160p, gives 1440p recordings.
-  * 4K capture is not offered yet.
+  * a 1440p monitor gives 1440p recordings;
+  * a 4K TV (PS5 output 2160p) gives 1440p with the default quality setting. With the **experimental 4K** setting it
+    records in 4K.
+* 4K is **untested**: we have no 4K screen. If you try it, please tell us in an issue whether it works and what bitrate
+  you get.
 
 **PC** (Windows, macOS or Linux)
 * Python 3.9 or newer.
@@ -116,6 +119,9 @@ framebudget=2031616
 * `rate` is the target bitrate in bits per second.
 * `minqp` and `maxqp` limit the encoder's quantizer: lower means better quality and more bits. A lower `maxqp` forces
   more detail in busy scenes such as foliage, particles or rain.
+* `/data/playbridge-rc-4k.txt` controls 4K (experimental) in both modes:
+  `rate=80000000 budget=160000000 initial=8000000 minqp=14 framebudget=2031616`. A 4K frame is about 2.25 times bigger,
+  so the minimum quantizer is higher to keep keyframes under the 2 MiB limit.
 * `framebudget` is the largest single frame in bytes. Keyframes at high quality can exceed 1 MiB, and the encoder then
   drops the next frame. The PS5 refuses 2 MiB, so stay just below that.
 
