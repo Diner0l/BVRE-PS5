@@ -158,6 +158,23 @@ clang $FLAGS -DAUTOREC -c payload/stream-av3.c -o autorec.o && ld.lld $LINK auto
 * The **Drop log** link on the page shows every drop, stall and slow disk write, with a check of the console right
   after it.
 
+## Other firmware: help wanted
+
+BVRE-PS5 runs only on firmware **13.60** for now, for two reasons:
+* The payload checks the firmware version at start and stops on any other version.
+* It calls 7 unnamed functions in two system libraries by their offsets, and the offsets differ on every firmware:
+  * 2 in `libSceAvcap2`: the capture status query and the codec header;
+  * 5 in `libSceResourceArbitrator`: register, unregister, request, check state, channel.
+  The places are marked in `payload/src/payload/stream-av3.c`.
+
+To support another firmware, someone has to find those 7 functions in that firmware's libraries and test the build on
+a real console. If you have a jailbroken PS5 on another firmware and want to help, **open an issue** with:
+* your firmware version;
+* whether you can test builds;
+* the offsets, if you can find them yourself.
+
+Please do not attach system files to issues.
+
 ## Credits
 
 * [PlayBridge](https://github.com/ramalhoboss/PlayBridge) by ramalhoboss, GPL-3.0: the capture payload this project
