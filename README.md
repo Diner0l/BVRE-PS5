@@ -17,7 +17,7 @@ console. The built-in capture gave **1080p, VP9, 15.9 Mbit/s**; BVRE-PS5 gave **
 
 ![PS5 built-in capture vs BVRE-PS5: full frames and 2x zoomed crops](docs/compare.jpg)
 
-▶ **[Side-by-side video, 12 s](docs/compare_bridge.mp4)**, with a 2× zoom on the distant bridge (left: built-in,
+▶ **[Side-by-side video, 12 s](docs/compare_bridge.mp4)**, with a 5× zoom where the distant bridge breaks off (left: built-in,
 right: BVRE-PS5). It is also attached to the [release](../../releases/latest).
 
 <p align="center"><img src="docs/ui.png" width="720" alt="The BVRE-PS5 page in English and Japanese, recording on the PS5"></p>
