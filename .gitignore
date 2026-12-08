@@ -1,0 +1,6 @@
+recorder/config.json
+recorder/drops.log
+__pycache__/
+*.pyc
+*.psav
+*.part

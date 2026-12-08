@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>BVRE-PS5</title>
+<style>
+  :root { --bg:#0f1115; --card:#181b22; --line:#262a33; --text:#e9ebef; --muted:#8a90a0; --red:#ff3b47; --green:#33c27f; --amber:#f2b33d; --link:#7fb2ff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans", "Microsoft YaHei", sans-serif; }
+  main { max-width: 520px; margin: 0 auto; padding: 20px 16px 40px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin: 0 0 16px; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+  .dot.rec { background: var(--red); animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .langbox { position: relative; }
+  .langbtn { background: #1e222b; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 14px; cursor: pointer; }
+  .langmenu { position: absolute; right: 0; top: 38px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 6px; display: none; z-index: 20; min-width: 150px; }
+  .langmenu.on { display: block; }
+  .langmenu button { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--text); padding: 8px 10px; border-radius: 8px; font-size: 15px; cursor: pointer; }
+  .langmenu button:hover, .langmenu button.cur { background: #262b36; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+  .timer { font: 600 56px/1 ui-monospace, "SF Mono", Consolas, monospace; text-align: center; letter-spacing: 1px; margin: 6px 0 4px; }
+  .state { text-align: center; color: var(--muted); min-height: 22px; }
+  .big { display: block; width: 100%; border: 0; border-radius: 14px; padding: 20px; margin-top: 16px; font-size: 20px; font-weight: 700; color: #fff; background: var(--red); cursor: pointer; }
+  .big.stop { background: #2b2f39; border: 2px solid var(--red); }
+  .big:disabled { opacity: .45; cursor: default; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .stat { background: #12151b; border-radius: 10px; padding: 8px; text-align: center; }
+  .stat b { display: block; font-size: 17px; }
+  .stat span { font-size: 12px; color: var(--muted); }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+  input, select { width: 100%; background: #12151b; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; font-size: 16px; }
+  .row { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .msg { font-size: 14px; color: var(--muted); margin-top: 10px; word-break: break-word; }
+  .msg.err { color: var(--amber); }
+  .small { font-size: 12px; }
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list li { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .list li:first-child { border-top: 0; }
+  .list .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .list .m { color: var(--muted); white-space: nowrap; }
+  .link { color: var(--link); background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+  .acts { display: flex; gap: 14px; white-space: nowrap; }
+  .inline { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+  .player { position: fixed; inset: 0; background: rgba(0,0,0,.92); display: none; flex-direction: column; justify-content: center; padding: 16px; z-index: 10; }
+  .player.on { display: flex; }
+  .player video { width: 100%; max-height: 75vh; background: #000; border-radius: 10px; }
+  .player .bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 14px; }
+  .player .bar .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+  .player .x { background: #2b2f39; color: var(--text); border: 0; border-radius: 10px; padding: 9px 14px; font-size: 15px; }
+  .player .dl { display: inline-block; margin-top: 12px; text-align: center; color: var(--link); text-decoration: none; }
+  .disk { font-size: 13px; color: var(--muted); text-align: center; margin-top: 10px; }
+  .disk.low { color: var(--amber); }
+  .loglink { display: block; text-align: center; font-size: 13px; color: var(--link); text-decoration: none; margin-top: 8px; }
+  details summary { cursor: pointer; color: var(--link); }
+  ol { padding-left: 18px; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><span id="dot" class="dot"></span> <span data-i="title"></span></h1>
+    <div class="langbox">
+      <button id="langbtn" class="langbtn" title="Language">🌐 EN</button>
+      <div id="langmenu" class="langmenu"></div>
+    </div>
+  </header>
+
+  <section class="card">
+    <div id="timer" class="timer">00:00</div>
+    <div id="state" class="state"></div>
+    <button id="btn" class="big"></button>
+    <div class="stats">
+      <div class="stat"><b id="fps">—</b><span data-i="fps"></span></div>
+      <div class="stat"><b id="mbit">—</b><span data-i="mbit"></span></div>
+      <div class="stat"><b id="size">—</b><span data-i="mb"></span></div>
+    </div>
+    <div id="msg" class="msg"></div>
+    <div id="disk" class="disk"></div>
+    <a class="loglink" href="/drops" target="_blank" data-i="droplog"></a>
+  </section>
+
+  <section class="card row">
+    <div>
+      <label for="name" data-i="name_label"></label>
+      <input id="name" data-iph="name_ph" autocomplete="off">
+    </div>
+    <div>
+      <label for="preset" data-i="quality"></label>
+      <select id="preset">
+        <option value="1440" data-i="q1440"></option>
+        <option value="1080" data-i="q1080"></option>
+      </select>
+    </div>
+    <div>
+      <label for="target" data-i="target"></label>
+      <select id="target">
+        <option value="pc" data-i="t_pc"></option>
+        <option value="ps5" data-i="t_ps5"></option>
+      </select>
+    </div>
+  </section>
+
+  <section class="card">
+    <label><span data-i="ps5recs"></span> <button id="ps5refresh" class="link" style="float:right" data-i="refresh"></button></label>
+    <div id="liveinfo" class="msg" style="display:none;color:var(--red)"></div>
+    <div id="fetchinfo" class="msg"></div>
+    <ul id="ps5list" class="list"><li><span class="m">…</span></li></ul>
+    <div id="menuinfo" class="msg small"></div>
+  </section>
+
+  <section class="card">
+    <label data-i="recent"></label>
+    <ul id="list" class="list"></ul>
+  </section>
+
+  <section class="card">
+    <label data-i="connection"></label>
+    <div class="msg" style="margin-top:0">PS5: <b id="ps5ip">—</b> <button id="findps5" class="link" data-i="find_again"></button></div>
+    <div id="findmsg" class="msg"></div>
+    <div class="inline">
+      <input id="ps5ipin" data-iph="manual_ph" inputmode="decimal" autocomplete="off">
+      <button id="setps5" class="link" style="white-space:nowrap" data-i="save"></button>
+    </div>
+    <div class="msg small" data-i="where_ip"></div>
+    <div class="msg"><span data-i="phone_home"></span> <span id="homelinks">—</span></div>
+    <div class="msg"><span data-i="phone_ts"></span> <span id="tslinks">—</span></div>
+    <div class="msg"><span data-i="savedir"></span>: <span id="savedir">—</span> <button id="savedirbtn" class="link" data-i="change"></button></div>
+    <div class="inline" id="savedirrow" style="display:none">
+      <input id="savedirin" autocomplete="off">
+      <button id="savedirok" class="link" data-i="save"></button>
+    </div>
+    <details class="msg">
+      <summary data-i="help_title"></summary>
+      <ol>
+        <li data-i="help1"></li>
+        <li data-i="help2"></li>
+        <li data-i="help3"></li>
+        <li data-i="help4"></li>
+        <li data-i="help5"></li>
+      </ol>
+    </details>
+  </section>
+</main>
+<div id="player" class="player">
+  <div class="bar"><span id="ptitle" class="t"></span><button id="pclose" class="x" data-i="close"></button></div>
+  <video id="video" controls playsinline preload="metadata"></video>
+  <a id="pdl" class="dl" href="#" data-i="download"></a>
+</div>
+<script>
+// ---------------------------------------------------------------------------------------------------------------------
+// Translations. English is the default; the choice is kept in localStorage.
+const LANGS = { en: 'English', zh: '中文', ja: '日本語', ru: 'Русский', es: 'Español', it: 'Italiano' };
+const T = {
+en: {
+  title: 'BVRE-PS5', fps: 'frames/s', mbit: 'Mbit/s', mb: 'MB', droplog: 'Drop log',
+  st_idle: 'Ready to record', st_starting: 'Connecting to the PS5…', st_recording: 'Recording', st_recording_ps5: 'Recording on the PS5',
+  st_stopping: 'Stopping…', st_muxing: 'Saving the file…', btn_start: '● Start recording', btn_stop: '■ Stop',
+  free: 'Free in the save folder: {gb} GB ≈ {h} h {m} min of recording',
+  name_label: 'File name (optional)', name_ph: 'e.g. drive1', quality: 'Quality',
+  q1440: '1440p · up to 70 Mbit/s to the PC, up to 100 Mbit/s on the PS5', q1080: '1080p · smaller files',
+  target: 'Where to record', t_pc: 'To the PC (video goes over the network)', t_ps5: 'On the PS5 (no network, fetch later)',
+  ps5recs: 'Recordings on the PS5', refresh: 'refresh', live: '● Recording started on the PS5: {name} · {time} · {mb} MB  ', stop_small: '■ stop',
+  fetching: 'Fetching {name}: {done} of {total} MB', speed: ' ({s} MB/s)', converting: 'Converting {name} to mp4…', done: 'Done: {file}', failed: 'Failed: {error}',
+  fetch: '⬇ fetch to PC', del: 'delete', confirm_delete: 'Delete {name} from the PS5 for good? If it has not been fetched yet, it will be lost.',
+  confirm_fetch: 'Better close the game before fetching big files: on some consoles a big transfer during play can freeze the PS5.\nFetch now?',
+  no_ps5_recs: 'No recordings on the PS5', ps5_no_answer: 'The PS5 did not answer: {error}', no_conn: 'No connection',
+  recent: 'Recent recordings', empty: 'Nothing yet', watch: '▶ watch', folder: 'folder', folder_title: 'Opens the folder on the PC', preparing: 'preparing…',
+  close: '✕ Close', download: '⬇ Download to this device', connection: 'Connection', find_again: 'find again',
+  manual_ph: 'PS5 address by hand, e.g. 192.168.1.23', save: 'save', change: 'change', savedir: 'Save folder',
+  where_ip: 'Where to find it: on the PS5, Settings → Network → Connection Status → View Connection Status → IPv4 Address.',
+  phone_home: 'From a phone at home:', phone_ts: 'From a phone anywhere (Tailscale):', none: 'none',
+  searching: 'Looking for the PS5…', found: 'PS5 found: {ip}', no_pc: 'No connection to the program on the PC',
+  menu_install: 'Add “Record on PS5” to the PS5 Payload Manager', menu_present: 'In the PS5 Payload Manager: “BVRE-PS5: record on PS5 (start/stop)” starts or stops a recording on the console.',
+  menu_done: 'Added. On the PS5 open Payload Manager and run “BVRE-PS5: record on PS5 (start/stop)”.',
+  help_title: 'Moved house or changed Wi-Fi?',
+  help1: 'Connect the PC and the PS5 to the new router (ideally the same one) and start your jailbreak as usual.',
+  help2: 'Start BVRE-PS5 on the PC. It finds the PS5 in the new network by itself; if not, press “find again”.',
+  help3: 'Phone: join the same Wi-Fi and open the “From a phone at home” link (it changes with the network).',
+  help4: 'If “find again” does not help, look up the address on the PS5 (see above) and type it into the field.',
+  help5: 'If the Wi-Fi does not reach your phone, install Tailscale on the PC and the phone (same account) and use the “anywhere” link: it never changes and works over mobile data.',
+  // messages from the program on the PC
+  ready: 'Ready', starting_capture: 'Starting the capture on the PS5…', connecting: 'Connecting to the PS5…', recording_to: '{file}', saved: 'Saved: {file}',
+  mux_failed: 'Error: the file was not saved (the raw files are kept next to it)', muxing: 'Saving the file…',
+  drop_continue: 'The stream dropped, continuing in a new file…', stream_drop: 'The stream dropped: {reason}', start_failed: 'Could not start: {detail}',
+  continue_failed: 'The stream dropped and a new file could not start: {error}', already_recording: 'Already recording', not_recording: 'Not recording',
+  stopping: 'Stopping…', stop_failed: 'Could not stop: {error}', ps5_starting: 'Starting the recording on the PS5…', ps5_recording: 'Recording on the PS5: {name}.psav',
+  ps5_saved: 'Saved on the PS5: {name}.psav, {gb} GB, {dur}. Fetch it to the PC when you have closed the game.',
+  ps5_rec_failed: 'The PS5 recording ended with an error ({name}.psav, {gb} GB saved)', ps5_not_answering: 'The PS5 has not answered for a minute (Wi-Fi?); the recording on the console goes on',
+  ps5_stop_unconfirmed: 'The PS5 did not confirm the stop: check the list of recordings on the PS5',
+  ps5_not_found: 'PS5 not found in the network. Check that the PS5 is on (not in rest mode), the jailbreak with an FTP server and the Payload Manager is running, and the PC and the PS5 are connected to the same router.',
+  capture_not_started: 'The capture on the PS5 did not start (port 9076 closed)', ps5_no_confirm: 'The PS5 did not confirm the start. {log}',
+  no_such_recording: 'No such recording', fetch_busy: 'Already fetching another recording', still_recording: 'This recording is still running',
+  fetched: 'Fetched from the PS5: {file}', fetch_failed: 'Could not fetch {name}: {error}', not_an_ip: 'That does not look like an address. Example: 192.168.1.23',
+  ps5_answers: 'The PS5 answers at {ip}', ip_saved_no_answer: 'Address saved, but the PS5 does not answer there yet. Check the address, that the PS5 is on with the jailbreak running, and that the PC and the PS5 are in the same network (devices on a guest Wi-Fi often cannot see each other).',
+  save_dir_set: 'Recordings now go to {path}', error_detail: '{detail}',
+},
+zh: {
+  title: 'BVRE-PS5', fps: '帧/秒', mbit: 'Mbit/s', mb: 'MB', droplog: '断流日志',
+  st_idle: '准备录制', st_starting: '正在连接 PS5…', st_recording: '正在录制', st_recording_ps5: '正在 PS5 上录制',
+  st_stopping: '正在停止…', st_muxing: '正在保存文件…', btn_start: '● 开始录制', btn_stop: '■ 停止',
+  free: '保存文件夹剩余空间：{gb} GB ≈ 可录 {h} 小时 {m} 分钟',
+  name_label: '文件名（可留空）', name_ph: '例如 drive1', quality: '画质',
+  q1440: '1440p · 录到电脑最高 70 Mbit/s，录在 PS5 上最高 100 Mbit/s', q1080: '1080p · 文件更小',
+  target: '录制位置', t_pc: '录到电脑（视频通过网络传输）', t_ps5: '直接录在 PS5 上（不走网络，之后再取回）',
+  ps5recs: 'PS5 上的录像', refresh: '刷新', live: '● PS5 上启动的录制进行中：{name} · {time} · {mb} MB  ', stop_small: '■ 停止',
+  fetching: '正在取回 {name}：{done} / {total} MB', speed: '（{s} MB/s）', converting: '正在将 {name} 转为 mp4…', done: '完成：{file}', failed: '失败：{error}',
+  fetch: '⬇ 取回到电脑', del: '删除', confirm_delete: '确定要从 PS5 上永久删除 {name} 吗？如果还没有取回，它将会丢失。',
+  confirm_fetch: '取回大文件前最好先关闭游戏：在部分主机上，游戏中进行大量传输可能导致 PS5 卡死。\n现在取回吗？',
+  no_ps5_recs: 'PS5 上没有录像', ps5_no_answer: 'PS5 没有响应：{error}', no_conn: '无连接',
+  recent: '最近的录像', empty: '暂无', watch: '▶ 观看', folder: '文件夹', folder_title: '在电脑上打开文件夹', preparing: '准备中…',
+  close: '✕ 关闭', download: '⬇ 下载到此设备', connection: '连接', find_again: '重新查找',
+  manual_ph: '手动输入 PS5 地址，例如 192.168.1.23', save: '保存', change: '更改', savedir: '保存文件夹',
+  where_ip: '查看方法：PS5 上依次打开 设置 → 网络 → 连接状态 → 查看连接状态 → IPv4 地址。',
+  phone_home: '在家用手机访问：', phone_ts: '在任何地方用手机访问（Tailscale）：', none: '无',
+  searching: '正在查找 PS5…', found: '已找到 PS5：{ip}', no_pc: '无法连接电脑上的程序',
+  menu_install: '把“在 PS5 上录制”添加到 PS5 的 Payload Manager', menu_present: '已在 PS5 的 Payload Manager 中：运行 “BVRE-PS5: record on PS5 (start/stop)” 即可在主机上开始或停止录制。',
+  menu_done: '已添加。在 PS5 上打开 Payload Manager，运行 “BVRE-PS5: record on PS5 (start/stop)”。',
+  help_title: '搬家或更换了 Wi-Fi？',
+  help1: '把电脑和 PS5 连接到新路由器（最好是同一个），并像平时一样启动越狱。',
+  help2: '在电脑上启动 BVRE-PS5。它会自动在新网络中找到 PS5；如果没有，请点“重新查找”。',
+  help3: '手机：连接同一个 Wi-Fi，打开“在家用手机访问”的链接（它会随网络变化）。',
+  help4: '如果“重新查找”无效，请在 PS5 上查看地址（见上方说明）并手动输入。',
+  help5: '如果 Wi-Fi 覆盖不到手机：在电脑和手机上安装 Tailscale（同一账号），使用“任何地方”的链接：它永远不变，用移动数据也能访问。',
+  ready: '就绪', starting_capture: '正在 PS5 上启动采集…', connecting: '正在连接 PS5…', recording_to: '{file}', saved: '已保存：{file}',
+  mux_failed: '错误：文件未能保存（原始文件保留在旁边）', muxing: '正在保存文件…',
+  drop_continue: '视频流中断，继续录制到新文件…', stream_drop: '视频流中断：{reason}', start_failed: '无法开始：{detail}',
+  continue_failed: '视频流中断，新文件未能开始：{error}', already_recording: '已经在录制', not_recording: '当前没有在录制',
+  stopping: '正在停止…', stop_failed: '无法停止：{error}', ps5_starting: '正在 PS5 上开始录制…', ps5_recording: '正在 PS5 上录制：{name}.psav',
+  ps5_saved: '已保存在 PS5 上：{name}.psav，{gb} GB，{dur}。关闭游戏后再取回到电脑。',
+  ps5_rec_failed: 'PS5 录制因错误结束（{name}.psav，已保存 {gb} GB）', ps5_not_answering: 'PS5 已一分钟无响应（Wi-Fi？）；主机上的录制仍在继续',
+  ps5_stop_unconfirmed: 'PS5 没有确认停止：请检查 PS5 上的录像列表',
+  ps5_not_found: '在网络中找不到 PS5。请检查：PS5 已开机（不是休息模式）、带 FTP 服务器和 Payload Manager 的越狱已运行、电脑和 PS5 连接在同一个路由器上。',
+  capture_not_started: 'PS5 上的采集没有启动（9076 端口关闭）', ps5_no_confirm: 'PS5 没有确认开始。{log}',
+  no_such_recording: '没有这个录像', fetch_busy: '正在取回另一个录像', still_recording: '该录像仍在录制中',
+  fetched: '已从 PS5 取回：{file}', fetch_failed: '无法取回 {name}：{error}', not_an_ip: '这不像是地址。例如：192.168.1.23',
+  ps5_answers: 'PS5 在 {ip} 响应', ip_saved_no_answer: '地址已保存，但 PS5 暂时没有响应。请检查地址是否正确、PS5 是否开机并运行越狱、电脑和 PS5 是否在同一网络（访客 Wi-Fi 中的设备通常互相看不到）。',
+  save_dir_set: '录像将保存到 {path}', error_detail: '{detail}',
+},
+ja: {
+  title: 'BVRE-PS5', fps: 'フレーム/秒', mbit: 'Mbit/s', mb: 'MB', droplog: '切断ログ',
+  st_idle: '録画の準備OK', st_starting: 'PS5 に接続中…', st_recording: '録画中', st_recording_ps5: 'PS5 本体で録画中',
+  st_stopping: '停止中…', st_muxing: 'ファイルを保存中…', btn_start: '● 録画開始', btn_stop: '■ 停止',
+  free: '保存フォルダの空き：{gb} GB ≈ 約 {h} 時間 {m} 分の録画',
+  name_label: 'ファイル名（空欄可）', name_ph: '例：drive1', quality: '画質',
+  q1440: '1440p · PC へは最大 70 Mbit/s、PS5 本体では最大 100 Mbit/s', q1080: '1080p · ファイルが小さい',
+  target: '録画先', t_pc: 'PC へ（映像はネットワーク経由）', t_ps5: 'PS5 本体へ（ネットワーク不要・後で取り込み）',
+  ps5recs: 'PS5 内の録画', refresh: '更新', live: '● PS5 で開始した録画が進行中：{name} · {time} · {mb} MB  ', stop_small: '■ 停止',
+  fetching: '{name} を取り込み中：{done} / {total} MB', speed: '（{s} MB/s）', converting: '{name} を mp4 に変換中…', done: '完了：{file}', failed: '失敗：{error}',
+  fetch: '⬇ PC に取り込む', del: '削除', confirm_delete: '{name} を PS5 から完全に削除しますか？まだ取り込んでいない場合は失われます。',
+  confirm_fetch: '大きなファイルを取り込む前にゲームを終了することをおすすめします。機種によってはプレイ中の大きな転送で PS5 がフリーズすることがあります。\n今すぐ取り込みますか？',
+  no_ps5_recs: 'PS5 内に録画はありません', ps5_no_answer: 'PS5 が応答しません：{error}', no_conn: '接続なし',
+  recent: '最近の録画', empty: 'まだありません', watch: '▶ 再生', folder: 'フォルダ', folder_title: 'PC でフォルダを開きます', preparing: '準備中…',
+  close: '✕ 閉じる', download: '⬇ この端末にダウンロード', connection: '接続', find_again: '再検索',
+  manual_ph: 'PS5 のアドレスを手入力（例：192.168.1.23）', save: '保存', change: '変更', savedir: '保存フォルダ',
+  where_ip: '確認方法：PS5 の「設定 → ネットワーク → 接続状況 → 接続状況を見る → IPv4 アドレス」。',
+  phone_home: '自宅のスマホから：', phone_ts: 'どこからでもスマホで（Tailscale）：', none: 'なし',
+  searching: 'PS5 を探しています…', found: 'PS5 が見つかりました：{ip}', no_pc: 'PC のプログラムに接続できません',
+  menu_install: '「PS5 本体で録画」を PS5 の Payload Manager に追加', menu_present: 'PS5 の Payload Manager にあります：「BVRE-PS5: record on PS5 (start/stop)」を実行すると本体で録画の開始・停止ができます。',
+  menu_done: '追加しました。PS5 で Payload Manager を開き「BVRE-PS5: record on PS5 (start/stop)」を実行してください。',
+  help_title: '引っ越し・Wi-Fi を変えたときは？',
+  help1: 'PC と PS5 を新しいルーター（できれば同じもの）に接続し、いつも通りジェイルブレイクを起動します。',
+  help2: 'PC で BVRE-PS5 を起動します。新しいネットワークで PS5 を自動で見つけます。見つからなければ「再検索」を押してください。',
+  help3: 'スマホ：同じ Wi-Fi に接続し、「自宅のスマホから」のリンクを開きます（ネットワークが変わるとリンクも変わります）。',
+  help4: '「再検索」で見つからない場合は、PS5 でアドレスを確認（上の説明）して入力してください。',
+  help5: 'Wi-Fi がスマホまで届かない場合：PC とスマホに Tailscale（同じアカウント）を入れ、「どこからでも」のリンクを使います。リンクは変わらず、モバイル通信でも使えます。',
+  ready: '準備OK', starting_capture: 'PS5 でキャプチャを起動中…', connecting: 'PS5 に接続中…', recording_to: '{file}', saved: '保存しました：{file}',
+  mux_failed: 'エラー：ファイルを保存できませんでした（元データは横に残してあります）', muxing: 'ファイルを保存中…',
+  drop_continue: '映像が途切れました。新しいファイルに続けて録画します…', stream_drop: '映像が途切れました：{reason}', start_failed: '開始できませんでした：{detail}',
+  continue_failed: '映像が途切れ、新しいファイルを開始できませんでした：{error}', already_recording: 'すでに録画中です', not_recording: '録画していません',
+  stopping: '停止中…', stop_failed: '停止できませんでした：{error}', ps5_starting: 'PS5 本体で録画を開始中…', ps5_recording: 'PS5 本体で録画中：{name}.psav',
+  ps5_saved: 'PS5 に保存しました：{name}.psav、{gb} GB、{dur}。ゲームを終了してから PC に取り込んでください。',
+  ps5_rec_failed: 'PS5 の録画がエラーで終了しました（{name}.psav、{gb} GB 保存済み）', ps5_not_answering: 'PS5 が 1 分間応答しません（Wi-Fi？）。本体での録画は続いています',
+  ps5_stop_unconfirmed: 'PS5 が停止を確認できませんでした。PS5 内の録画一覧を確認してください',
+  ps5_not_found: 'ネットワーク上に PS5 が見つかりません。PS5 の電源が入っている（レストモードではない）こと、FTP サーバーと Payload Manager を含むジェイルブレイクが起動していること、PC と PS5 が同じルーターに接続されていることを確認してください。',
+  capture_not_started: 'PS5 でキャプチャが起動しませんでした（ポート 9076 が閉じています）', ps5_no_confirm: 'PS5 が開始を確認できませんでした。{log}',
+  no_such_recording: 'その録画はありません', fetch_busy: '別の録画を取り込み中です', still_recording: 'この録画はまだ進行中です',
+  fetched: 'PS5 から取り込みました：{file}', fetch_failed: '{name} を取り込めませんでした：{error}', not_an_ip: 'アドレスの形式ではありません。例：192.168.1.23',
+  ps5_answers: 'PS5 は {ip} で応答しています', ip_saved_no_answer: 'アドレスを保存しましたが、PS5 はまだ応答しません。アドレス、PS5 の電源とジェイルブレイク、PC と PS5 が同じネットワークにあるか（ゲスト Wi-Fi の機器同士は通信できないことが多い）を確認してください。',
+  save_dir_set: '録画の保存先：{path}', error_detail: '{detail}',
+},
+ru: {
+  title: 'BVRE-PS5', fps: 'кадров/с', mbit: 'Мбит/с', mb: 'МБ', droplog: 'Журнал обрывов',
+  st_idle: 'Готово к записи', st_starting: 'Подключаюсь к PS5…', st_recording: 'Идёт запись', st_recording_ps5: 'Идёт запись на PS5',
+  st_stopping: 'Останавливаю…', st_muxing: 'Собираю файл…', btn_start: '● Начать запись', btn_stop: '■ Остановить',
+  free: 'Свободно в папке записей: {gb} ГБ ≈ {h} ч {m} мин записи',
+  name_label: 'Название файла (можно пусто)', name_ph: 'например, drive1', quality: 'Качество',
+  q1440: '1440p · до 70 Мбит на ПК, до 100 Мбит на PS5', q1080: '1080p · файлы меньше',
+  target: 'Куда писать', t_pc: 'На ПК (видео идёт по сети)', t_ps5: 'Прямо на PS5 (без сети, потом забрать)',
+  ps5recs: 'Записи на PS5', refresh: 'обновить', live: '● Идёт запись, запущенная с PS5: {name} · {time} · {mb} МБ  ', stop_small: '■ остановить',
+  fetching: 'Забираю {name}: {done} из {total} МБ', speed: ' ({s} МБ/с)', converting: 'Собираю {name} в mp4…', done: 'Готово: {file}', failed: 'Не получилось: {error}',
+  fetch: '⬇ забрать на ПК', del: 'удалить', confirm_delete: 'Удалить {name} с PS5 насовсем? Если она ещё не забрана на ПК, она пропадёт.',
+  confirm_fetch: 'Большие файлы лучше забирать с закрытой игрой: на некоторых консолях большой перенос во время игры может подвесить PS5.\nЗабрать сейчас?',
+  no_ps5_recs: 'На PS5 записей нет', ps5_no_answer: 'PS5 не ответила: {error}', no_conn: 'Нет связи',
+  recent: 'Последние записи', empty: 'Пока пусто', watch: '▶ смотреть', folder: 'папка', folder_title: 'Откроет папку на ПК', preparing: 'готовлю…',
+  close: '✕ Закрыть', download: '⬇ Скачать на это устройство', connection: 'Подключение', find_again: 'найти заново',
+  manual_ph: 'Адрес PS5 вручную, например 192.168.1.23', save: 'сохранить', change: 'изменить', savedir: 'Папка записей',
+  where_ip: 'Где взять адрес: на PS5 «Настройки → Сеть → Статус соединения → Посмотреть статус соединения» → «IPv4-адрес».',
+  phone_home: 'С телефона дома:', phone_ts: 'С телефона откуда угодно (Tailscale):', none: 'нет',
+  searching: 'Ищу PS5 в сети…', found: 'PS5 найдена: {ip}', no_pc: 'Нет связи с программой на ПК',
+  menu_install: 'Добавить «Запись на PS5» в Payload Manager на PS5', menu_present: 'Есть в Payload Manager на PS5: «BVRE-PS5: record on PS5 (start/stop)» начинает или останавливает запись прямо на консоли.',
+  menu_done: 'Добавлено. На PS5 открой Payload Manager и запусти «BVRE-PS5: record on PS5 (start/stop)».',
+  help_title: 'Если переехал или сменился Wi-Fi',
+  help1: 'Подключи ПК и PS5 к новому роутеру (лучше к одному и тому же) и запусти джейлбрейк как обычно.',
+  help2: 'Запусти BVRE-PS5 на ПК. Он сам найдёт PS5 в новой сети; если нет — нажми «найти заново».',
+  help3: 'Телефон: подключи к тому же Wi-Fi и открой ссылку «С телефона дома» (она меняется вместе с сетью).',
+  help4: 'Если «найти заново» не помогает, посмотри адрес на самой PS5 (подсказка выше) и впиши его в поле.',
+  help5: 'Если Wi-Fi не достаёт до телефона: поставь Tailscale на ПК и телефон (один аккаунт) и открой ссылку «откуда угодно» — она не меняется и работает даже через мобильный интернет.',
+  ready: 'Готово', starting_capture: 'Запускаю захват на PS5…', connecting: 'Подключаюсь к PS5…', recording_to: '{file}', saved: 'Сохранено: {file}',
+  mux_failed: 'Ошибка: файл не собрался (исходники оставлены рядом)', muxing: 'Собираю файл…',
+  drop_continue: 'Поток прервался, продолжаю запись в новый файл…', stream_drop: 'Поток прервался: {reason}', start_failed: 'Не получилось начать: {detail}',
+  continue_failed: 'Поток прервался, новый файл не начался: {error}', already_recording: 'Уже идёт запись', not_recording: 'Запись не идёт',
+  stopping: 'Останавливаю…', stop_failed: 'Не получилось остановить: {error}', ps5_starting: 'Запускаю запись на PS5…', ps5_recording: 'Запись на PS5: {name}.psav',
+  ps5_saved: 'Записано на PS5: {name}.psav, {gb} ГБ, {dur}. Забери на ПК, когда закроешь игру.',
+  ps5_rec_failed: 'Запись на PS5 прервалась с ошибкой ({name}.psav, сохранено {gb} ГБ)', ps5_not_answering: 'PS5 не отвечает минуту (Wi-Fi?), запись на консоли идёт сама',
+  ps5_stop_unconfirmed: 'PS5 не подтвердила остановку: проверь список записей на PS5',
+  ps5_not_found: 'PS5 не найдена в сети. Проверь: PS5 включена (не в режиме покоя), джейлбрейк с FTP-сервером и Payload Manager запущен, ПК и PS5 подключены к одному роутеру.',
+  capture_not_started: 'Захват на PS5 не запустился (порт 9076 закрыт)', ps5_no_confirm: 'PS5 не подтвердила начало записи. {log}',
+  no_such_recording: 'Нет такой записи', fetch_busy: 'Уже забираю другую запись', still_recording: 'Эта запись ещё идёт',
+  fetched: 'Забрано с PS5: {file}', fetch_failed: 'Не получилось забрать {name}: {error}', not_an_ip: 'Это не похоже на адрес. Пример: 192.168.1.23',
+  ps5_answers: 'PS5 отвечает по адресу {ip}', ip_saved_no_answer: 'Адрес сохранён, но PS5 по нему пока не отвечает. Проверь адрес, что PS5 включена и джейлбрейк запущен, и что ПК и PS5 в одной сети (устройства в гостевой сети часто не видят друг друга).',
+  save_dir_set: 'Записи теперь сохраняются в {path}', error_detail: '{detail}',
+},
+es: {
+  title: 'BVRE-PS5', fps: 'fotogramas/s', mbit: 'Mbit/s', mb: 'MB', droplog: 'Registro de cortes',
+  st_idle: 'Listo para grabar', st_starting: 'Conectando con la PS5…', st_recording: 'Grabando', st_recording_ps5: 'Grabando en la PS5',
+  st_stopping: 'Deteniendo…', st_muxing: 'Guardando el archivo…', btn_start: '● Empezar a grabar', btn_stop: '■ Detener',
+  free: 'Libre en la carpeta de grabaciones: {gb} GB ≈ {h} h {m} min de grabación',
+  name_label: 'Nombre del archivo (opcional)', name_ph: 'p. ej. drive1', quality: 'Calidad',
+  q1440: '1440p · hasta 70 Mbit/s en el PC, hasta 100 Mbit/s en la PS5', q1080: '1080p · archivos más pequeños',
+  target: 'Dónde grabar', t_pc: 'En el PC (el vídeo va por la red)', t_ps5: 'En la PS5 (sin red, se recupera después)',
+  ps5recs: 'Grabaciones en la PS5', refresh: 'actualizar', live: '● Grabación iniciada en la PS5: {name} · {time} · {mb} MB  ', stop_small: '■ detener',
+  fetching: 'Recuperando {name}: {done} de {total} MB', speed: ' ({s} MB/s)', converting: 'Convirtiendo {name} a mp4…', done: 'Listo: {file}', failed: 'Error: {error}',
+  fetch: '⬇ pasar al PC', del: 'borrar', confirm_delete: '¿Borrar {name} de la PS5 para siempre? Si aún no lo has pasado al PC, se perderá.',
+  confirm_fetch: 'Mejor cierra el juego antes de pasar archivos grandes: en algunas consolas una transferencia grande durante la partida puede congelar la PS5.\n¿Pasarlo ahora?',
+  no_ps5_recs: 'No hay grabaciones en la PS5', ps5_no_answer: 'La PS5 no responde: {error}', no_conn: 'Sin conexión',
+  recent: 'Grabaciones recientes', empty: 'Nada todavía', watch: '▶ ver', folder: 'carpeta', folder_title: 'Abre la carpeta en el PC', preparing: 'preparando…',
+  close: '✕ Cerrar', download: '⬇ Descargar a este dispositivo', connection: 'Conexión', find_again: 'buscar de nuevo',
+  manual_ph: 'Dirección de la PS5 a mano, p. ej. 192.168.1.23', save: 'guardar', change: 'cambiar', savedir: 'Carpeta de grabaciones',
+  where_ip: 'Dónde verla: en la PS5, Ajustes → Red → Estado de la conexión → Ver estado de la conexión → Dirección IPv4.',
+  phone_home: 'Desde el móvil en casa:', phone_ts: 'Desde el móvil en cualquier lugar (Tailscale):', none: 'ninguno',
+  searching: 'Buscando la PS5…', found: 'PS5 encontrada: {ip}', no_pc: 'Sin conexión con el programa del PC',
+  menu_install: 'Añadir “Grabar en la PS5” al Payload Manager de la PS5', menu_present: 'En el Payload Manager de la PS5: “BVRE-PS5: record on PS5 (start/stop)” inicia o detiene una grabación en la consola.',
+  menu_done: 'Añadido. En la PS5 abre Payload Manager y ejecuta “BVRE-PS5: record on PS5 (start/stop)”.',
+  help_title: '¿Te has mudado o has cambiado de Wi-Fi?',
+  help1: 'Conecta el PC y la PS5 al nuevo router (mejor al mismo) e inicia el jailbreak como siempre.',
+  help2: 'Inicia BVRE-PS5 en el PC. Encuentra la PS5 en la nueva red por sí solo; si no, pulsa “buscar de nuevo”.',
+  help3: 'Móvil: conéctalo a la misma Wi-Fi y abre el enlace “Desde el móvil en casa” (cambia con la red).',
+  help4: 'Si “buscar de nuevo” no funciona, mira la dirección en la PS5 (ver arriba) y escríbela en el campo.',
+  help5: 'Si la Wi-Fi no llega al móvil: instala Tailscale en el PC y en el móvil (misma cuenta) y usa el enlace “en cualquier lugar”: nunca cambia y funciona con datos móviles.',
+  ready: 'Listo', starting_capture: 'Iniciando la captura en la PS5…', connecting: 'Conectando con la PS5…', recording_to: '{file}', saved: 'Guardado: {file}',
+  mux_failed: 'Error: el archivo no se guardó (los archivos en bruto se conservan al lado)', muxing: 'Guardando el archivo…',
+  drop_continue: 'Se cortó la señal, sigo grabando en un archivo nuevo…', stream_drop: 'Se cortó la señal: {reason}', start_failed: 'No se pudo empezar: {detail}',
+  continue_failed: 'Se cortó la señal y no se pudo empezar un archivo nuevo: {error}', already_recording: 'Ya se está grabando', not_recording: 'No se está grabando',
+  stopping: 'Deteniendo…', stop_failed: 'No se pudo detener: {error}', ps5_starting: 'Iniciando la grabación en la PS5…', ps5_recording: 'Grabando en la PS5: {name}.psav',
+  ps5_saved: 'Guardado en la PS5: {name}.psav, {gb} GB, {dur}. Pásalo al PC cuando cierres el juego.',
+  ps5_rec_failed: 'La grabación en la PS5 terminó con un error ({name}.psav, {gb} GB guardados)', ps5_not_answering: 'La PS5 lleva un minuto sin responder (¿Wi-Fi?); la grabación en la consola continúa',
+  ps5_stop_unconfirmed: 'La PS5 no confirmó la parada: revisa la lista de grabaciones en la PS5',
+  ps5_not_found: 'No se encuentra la PS5 en la red. Comprueba que la PS5 esté encendida (no en modo de reposo), que el jailbreak con servidor FTP y Payload Manager esté en marcha y que el PC y la PS5 estén conectados al mismo router.',
+  capture_not_started: 'La captura en la PS5 no se inició (puerto 9076 cerrado)', ps5_no_confirm: 'La PS5 no confirmó el inicio. {log}',
+  no_such_recording: 'No existe esa grabación', fetch_busy: 'Ya se está pasando otra grabación', still_recording: 'Esta grabación sigue en curso',
+  fetched: 'Pasado desde la PS5: {file}', fetch_failed: 'No se pudo pasar {name}: {error}', not_an_ip: 'Eso no parece una dirección. Ejemplo: 192.168.1.23',
+  ps5_answers: 'La PS5 responde en {ip}', ip_saved_no_answer: 'Dirección guardada, pero la PS5 aún no responde. Revisa la dirección, que la PS5 esté encendida con el jailbreak en marcha y que el PC y la PS5 estén en la misma red (los dispositivos de una Wi-Fi de invitados a menudo no se ven entre sí).',
+  save_dir_set: 'Las grabaciones ahora van a {path}', error_detail: '{detail}',
+},
+it: {
+  title: 'BVRE-PS5', fps: 'fotogrammi/s', mbit: 'Mbit/s', mb: 'MB', droplog: 'Registro interruzioni',
+  st_idle: 'Pronto a registrare', st_starting: 'Connessione alla PS5…', st_recording: 'Registrazione in corso', st_recording_ps5: 'Registrazione sulla PS5',
+  st_stopping: 'Arresto…', st_muxing: 'Salvataggio del file…', btn_start: '● Avvia registrazione', btn_stop: '■ Ferma',
+  free: 'Spazio libero nella cartella: {gb} GB ≈ {h} h {m} min di registrazione',
+  name_label: 'Nome del file (facoltativo)', name_ph: 'es. drive1', quality: 'Qualità',
+  q1440: '1440p · fino a 70 Mbit/s sul PC, fino a 100 Mbit/s sulla PS5', q1080: '1080p · file più piccoli',
+  target: 'Dove registrare', t_pc: 'Sul PC (il video passa dalla rete)', t_ps5: 'Sulla PS5 (senza rete, da recuperare dopo)',
+  ps5recs: 'Registrazioni sulla PS5', refresh: 'aggiorna', live: '● Registrazione avviata dalla PS5: {name} · {time} · {mb} MB  ', stop_small: '■ ferma',
+  fetching: 'Recupero di {name}: {done} di {total} MB', speed: ' ({s} MB/s)', converting: 'Conversione di {name} in mp4…', done: 'Fatto: {file}', failed: 'Non riuscito: {error}',
+  fetch: '⬇ copia sul PC', del: 'elimina', confirm_delete: 'Eliminare definitivamente {name} dalla PS5? Se non è ancora stata copiata sul PC, andrà persa.',
+  confirm_fetch: 'Meglio chiudere il gioco prima di copiare file grandi: su alcune console un trasferimento grande durante il gioco può bloccare la PS5.\nCopiare adesso?',
+  no_ps5_recs: 'Nessuna registrazione sulla PS5', ps5_no_answer: 'La PS5 non ha risposto: {error}', no_conn: 'Nessuna connessione',
+  recent: 'Registrazioni recenti', empty: 'Ancora niente', watch: '▶ guarda', folder: 'cartella', folder_title: 'Apre la cartella sul PC', preparing: 'preparazione…',
+  close: '✕ Chiudi', download: '⬇ Scarica su questo dispositivo', connection: 'Connessione', find_again: 'cerca di nuovo',
+  manual_ph: 'Indirizzo della PS5 a mano, es. 192.168.1.23', save: 'salva', change: 'cambia', savedir: 'Cartella delle registrazioni',
+  where_ip: 'Dove trovarlo: sulla PS5, Impostazioni → Rete → Stato della connessione → Visualizza lo stato della connessione → Indirizzo IPv4.',
+  phone_home: 'Dal telefono a casa:', phone_ts: 'Dal telefono ovunque (Tailscale):', none: 'nessuno',
+  searching: 'Ricerca della PS5…', found: 'PS5 trovata: {ip}', no_pc: 'Nessuna connessione con il programma sul PC',
+  menu_install: 'Aggiungi “Registra sulla PS5” al Payload Manager della PS5', menu_present: 'Nel Payload Manager della PS5: “BVRE-PS5: record on PS5 (start/stop)” avvia o ferma una registrazione sulla console.',
+  menu_done: 'Aggiunto. Sulla PS5 apri Payload Manager ed esegui “BVRE-PS5: record on PS5 (start/stop)”.',
+  help_title: 'Hai traslocato o cambiato Wi-Fi?',
+  help1: 'Collega il PC e la PS5 al nuovo router (meglio lo stesso) e avvia il jailbreak come al solito.',
+  help2: 'Avvia BVRE-PS5 sul PC. Trova da solo la PS5 nella nuova rete; altrimenti premi “cerca di nuovo”.',
+  help3: 'Telefono: collegalo alla stessa Wi-Fi e apri il link “Dal telefono a casa” (cambia insieme alla rete).',
+  help4: 'Se “cerca di nuovo” non aiuta, guarda l’indirizzo sulla PS5 (vedi sopra) e scrivilo nel campo.',
+  help5: 'Se la Wi-Fi non arriva al telefono: installa Tailscale sul PC e sul telefono (stesso account) e usa il link “ovunque”: non cambia mai e funziona anche con i dati mobili.',
+  ready: 'Pronto', starting_capture: 'Avvio della cattura sulla PS5…', connecting: 'Connessione alla PS5…', recording_to: '{file}', saved: 'Salvato: {file}',
+  mux_failed: 'Errore: il file non è stato salvato (i file grezzi sono rimasti accanto)', muxing: 'Salvataggio del file…',
+  drop_continue: 'Il flusso si è interrotto, continuo in un nuovo file…', stream_drop: 'Il flusso si è interrotto: {reason}', start_failed: 'Impossibile avviare: {detail}',
+  continue_failed: 'Il flusso si è interrotto e non è stato possibile avviare un nuovo file: {error}', already_recording: 'Registrazione già in corso', not_recording: 'Nessuna registrazione in corso',
+  stopping: 'Arresto…', stop_failed: 'Impossibile fermare: {error}', ps5_starting: 'Avvio della registrazione sulla PS5…', ps5_recording: 'Registrazione sulla PS5: {name}.psav',
+  ps5_saved: 'Salvato sulla PS5: {name}.psav, {gb} GB, {dur}. Copialo sul PC dopo aver chiuso il gioco.',
+  ps5_rec_failed: 'La registrazione sulla PS5 è terminata con un errore ({name}.psav, {gb} GB salvati)', ps5_not_answering: 'La PS5 non risponde da un minuto (Wi-Fi?); la registrazione sulla console continua',
+  ps5_stop_unconfirmed: 'La PS5 non ha confermato l’arresto: controlla l’elenco delle registrazioni sulla PS5',
+  ps5_not_found: 'PS5 non trovata in rete. Controlla che la PS5 sia accesa (non in modalità riposo), che il jailbreak con server FTP e Payload Manager sia avviato e che PC e PS5 siano collegati allo stesso router.',
+  capture_not_started: 'La cattura sulla PS5 non si è avviata (porta 9076 chiusa)', ps5_no_confirm: 'La PS5 non ha confermato l’avvio. {log}',
+  no_such_recording: 'Registrazione inesistente', fetch_busy: 'Sto già copiando un’altra registrazione', still_recording: 'Questa registrazione è ancora in corso',
+  fetched: 'Copiato dalla PS5: {file}', fetch_failed: 'Impossibile copiare {name}: {error}', not_an_ip: 'Non sembra un indirizzo. Esempio: 192.168.1.23',
+  ps5_answers: 'La PS5 risponde a {ip}', ip_saved_no_answer: 'Indirizzo salvato, ma la PS5 non risponde ancora. Controlla l’indirizzo, che la PS5 sia accesa con il jailbreak avviato e che PC e PS5 siano nella stessa rete (i dispositivi su una Wi-Fi ospiti spesso non si vedono).',
+  save_dir_set: 'Le registrazioni ora vanno in {path}', error_detail: '{detail}',
+},
+};
+let LANG = 'en';
+try { const l = localStorage.getItem('lang'); if (T[l]) LANG = l; } catch (e) {}
+{ const q = new URLSearchParams(location.search).get('lang'); if (T[q]) { LANG = q; try { localStorage.setItem('lang', q); } catch (e) {} } }
+
+function t(key, args) {
+  let s = (T[LANG] && T[LANG][key]) ?? T.en[key] ?? key;
+  for (const [k, v] of Object.entries(args || {})) s = s.split('{' + k + '}').join(typeof v === 'object' && v ? tr(v) : String(v));
+  return s;
+}
+// a message from the program on the PC: {k, a} or plain text
+function tr(m) { return (m && typeof m === 'object' && m.k) ? t(m.k, m.a) : (m || ''); }
+
+function applyStatic() {
+  document.documentElement.lang = LANG;
+  for (const el of document.querySelectorAll('[data-i]')) el.textContent = t(el.dataset.i);
+  for (const el of document.querySelectorAll('[data-iph]')) el.placeholder = t(el.dataset.iph);
+  $('pclose').textContent = t('close'); document.title = t('title');
+  $('langbtn').textContent = '🌐 ' + LANG.toUpperCase();
+  const menu = $('langmenu'); menu.innerHTML = '';
+  for (const [code, name] of Object.entries(LANGS)) {
+    const b = document.createElement('button'); b.textContent = name; if (code === LANG) b.className = 'cur';
+    b.onclick = () => { LANG = code; try { localStorage.setItem('lang', code); } catch (e) {} menu.classList.remove('on'); listKey = ''; applyStatic(); render(); renderConn(); loadPs5(); };
+    menu.appendChild(b);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+let S = null, busy = false, listKey = '', fetchAsked = false;
+$('langbtn').onclick = (e) => { e.stopPropagation(); $('langmenu').classList.toggle('on'); };
+document.addEventListener('click', () => $('langmenu').classList.remove('on'));
+try { const p = localStorage.getItem('preset'); if (p) $('preset').value = p; } catch (e) {}
+try { $('target').value = localStorage.getItem('target') || 'pc'; } catch (e) {}
+$('target').onchange = () => { try { localStorage.setItem('target', $('target').value); } catch (e) {} };
+$('preset').onchange = () => { try { localStorage.setItem('preset', $('preset').value); } catch (e) {} };
+
+function fmt(s) {
+  s = Math.max(0, Math.floor(s || 0));
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(x).padStart(2, '0');
+}
+
+function render() {
+  if (!S) return;
+  const rec = S.state === 'recording';
+  $('dot').className = 'dot' + (rec ? ' rec' : '');
+  $('timer').textContent = fmt(S.elapsed);
+  $('state').textContent = (rec && S.target === 'ps5') ? t('st_recording_ps5') : t('st_' + S.state);
+  renderFetch();
+  const btn = $('btn');
+  btn.textContent = rec ? t('btn_stop') : (S.state === 'idle' ? t('btn_start') : t('st_' + S.state));
+  btn.className = 'big' + (rec ? ' stop' : '');
+  btn.disabled = busy || !(rec || S.state === 'idle');
+  $('fps').textContent = rec && S.fps ? S.fps.toFixed(1) : '—';
+  $('mbit').textContent = rec && S.mbit ? S.mbit.toFixed(1) : '—';
+  $('size').textContent = rec ? (S.mb || 0) : '—';
+  const m = $('msg'); m.textContent = tr(S.msg);
+  const bad = S.msg && S.msg.k && /failed|drop|not_|error|unconfirmed|no_confirm/.test(S.msg.k);
+  m.className = 'msg' + (bad && !rec ? ' err' : '');
+  const d = $('disk'); d.textContent = t('free', { gb: S.free_gb, h: Math.floor(S.free_min / 60), m: S.free_min % 60 });
+  d.className = 'disk' + (S.free_min < 30 ? ' low' : '');
+  $('name').disabled = $('preset').disabled = $('target').disabled = S.state !== 'idle';
+  const key = LANG + JSON.stringify(S.recordings);
+  if (key === listKey) return;
+  listKey = key;
+  const ul = $('list'); ul.innerHTML = '';
+  if (!S.recordings.length) { ul.innerHTML = '<li><span class="m"></span></li>'; ul.querySelector('.m').textContent = t('empty'); }
+  for (const r of S.recordings) {
+    const li = document.createElement('li');
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = r.name;
+    const right = document.createElement('span'); right.className = 'm acts';
+    const w = document.createElement('button'); w.className = 'link'; w.textContent = t('watch'); w.onclick = () => watch(r, w);
+    const b = document.createElement('button'); b.className = 'link'; b.textContent = t('folder'); b.title = t('folder_title');
+    b.onclick = () => fetch('/api/open?path=' + encodeURIComponent(r.path), { method: 'POST' });
+    right.append(`${r.mb} ${t('mb')}`, w, b);
+    li.append(n, right); ul.appendChild(li);
+  }
+}
+
+let lastFetchPhase = '';
+function renderFetch() {
+  const f = S && S.fetch, el = $('fetchinfo');
+  if (!f) { el.textContent = ''; return; }
+  if (f.phase === 'copy') el.textContent = t('fetching', { name: f.name, done: Math.round(f.done / 1e6), total: Math.round(f.total / 1e6) }) + (f.mbps ? t('speed', { s: f.mbps }) : '');
+  else if (f.phase === 'convert') el.textContent = t('converting', { name: f.name });
+  else if (f.phase === 'done') el.textContent = t('done', { file: f.file });
+  else if (f.phase === 'error') el.textContent = t('failed', { error: f.error });
+  el.className = 'msg' + (f.phase === 'error' ? ' err' : '');
+  if (f.phase !== lastFetchPhase) { lastFetchPhase = f.phase; if (f.phase === 'done') loadPs5(); }
+}
+
+async function post(path) { return (await fetch(path, { method: 'POST' })).json(); }
+
+async function ps5act(path, name) {
+  const r = await post(path + '?name=' + encodeURIComponent(name));
+  if (!r.ok) { $('fetchinfo').textContent = tr(r.error); $('fetchinfo').className = 'msg err'; }
+  poll(); setTimeout(loadPs5, 800);
+}
+
+let liveTimer = null;
+async function loadPs5() {
+  const ul = $('ps5list');
+  try {
+    const j = await (await fetch('/api/ps5list')).json();
+    ul.innerHTML = '';
+    const mi = $('menuinfo'); mi.innerHTML = '';
+    if (!j.ok) { const li = document.createElement('li'); li.innerHTML = '<span class="m"></span>'; li.firstChild.textContent = t('ps5_no_answer', { error: tr(j.error) }); ul.appendChild(li); return; }
+    if (j.menu) mi.textContent = t('menu_present');
+    else {
+      const b = document.createElement('button'); b.className = 'link'; b.textContent = t('menu_install');
+      b.onclick = async () => { const r = await post('/api/install_menu'); mi.textContent = r.ok ? t('menu_done') : tr(r.error); };
+      mi.appendChild(b);
+    }
+    const lv = $('liveinfo');
+    if (j.live) {
+      lv.style.display = ''; lv.innerHTML = '';
+      lv.append(t('live', { name: j.live.name, time: fmt(j.live.elapsed), mb: j.live.mb }));
+      const sb = document.createElement('button'); sb.className = 'link'; sb.textContent = t('stop_small');
+      sb.onclick = async () => { await post('/api/ps5stop'); setTimeout(loadPs5, 2500); };
+      lv.append(sb);
+      if (!liveTimer) liveTimer = setInterval(loadPs5, 5000);
+    } else { lv.style.display = 'none'; if (liveTimer) { clearInterval(liveTimer); liveTimer = null; } }
+    if (!j.items.length) { const li = document.createElement('li'); li.innerHTML = '<span class="m"></span>'; li.firstChild.textContent = t('no_ps5_recs'); ul.appendChild(li); return; }
+    for (const r of j.items) {
+      const li = document.createElement('li');
+      const n = document.createElement('span'); n.className = 'n'; n.textContent = r.name;
+      const right = document.createElement('span'); right.className = 'm acts';
+      const g = document.createElement('button'); g.className = 'link'; g.textContent = t('fetch');
+      g.onclick = () => { if (!fetchAsked && !confirm(t('confirm_fetch'))) return; fetchAsked = true; ps5act('/api/ps5fetch', r.name); };
+      const d = document.createElement('button'); d.className = 'link'; d.textContent = t('del');
+      d.onclick = () => { if (confirm(t('confirm_delete', { name: r.name }))) ps5act('/api/ps5delete', r.name); };
+      right.append(`${r.mb} ${t('mb')}`, g, d);
+      li.append(n, right); ul.appendChild(li);
+    }
+  } catch (e) { ul.innerHTML = '<li><span class="m"></span></li>'; ul.querySelector('.m').textContent = t('no_conn'); }
+}
+$('ps5refresh').onclick = loadPs5;
+
+function renderConn() {
+  if (!S) return;
+  $('ps5ip').textContent = S.ps5_ip || '—';
+  const mk = (arr) => (arr && arr.length) ? arr.join('  ') : t('none');
+  $('homelinks').textContent = mk(S.links && S.links.home);
+  $('tslinks').textContent = mk(S.links && S.links.tailscale);
+  $('savedir').textContent = S.save_dir || '—';
+}
+$('setps5').onclick = async () => {
+  const ip = $('ps5ipin').value.trim(); if (!ip) return;
+  try {
+    const j = await post('/api/setps5?ip=' + encodeURIComponent(ip));
+    $('findmsg').textContent = tr(j.msg); $('findmsg').className = 'msg' + (j.msg && j.msg.k === 'ps5_answers' ? '' : ' err');
+    if (j.ok) loadPs5();
+  } catch (e) { $('findmsg').textContent = t('no_pc'); }
+  poll();
+};
+$('findps5').onclick = async () => {
+  $('findmsg').textContent = t('searching'); $('findmsg').className = 'msg';
+  try {
+    const j = await (await fetch('/api/findps5')).json();
+    $('findmsg').textContent = j.ok ? t('found', { ip: j.ip }) : tr(j.error);
+    $('findmsg').className = 'msg' + (j.ok ? '' : ' err');
+    if (j.ok) loadPs5();
+  } catch (e) { $('findmsg').textContent = t('no_pc'); }
+  poll();
+};
+$('savedirbtn').onclick = () => { $('savedirrow').style.display = ''; $('savedirin').value = S ? S.save_dir : ''; };
+$('savedirok').onclick = async () => {
+  const j = await post('/api/savedir?path=' + encodeURIComponent($('savedirin').value));
+  $('findmsg').textContent = tr(j.msg); $('findmsg').className = 'msg' + (j.ok ? '' : ' err');
+  if (j.ok) $('savedirrow').style.display = 'none';
+  listKey = ''; poll();
+};
+
+let wasState = '';
+async function poll() {
+  try { S = await (await fetch('/api/status')).json(); render(); renderConn(); if (wasState && wasState !== 'idle' && S.state === 'idle') loadPs5(); wasState = S.state; }
+  catch (e) { $('state').textContent = t('no_pc'); }
+}
+
+$('btn').onclick = async () => {
+  if (!S || busy) return;
+  busy = true; render();
+  try {
+    const url = S.state === 'recording' ? '/api/stop'
+      : '/api/start?preset=' + encodeURIComponent($('preset').value) + '&name=' + encodeURIComponent($('name').value) + '&target=' + encodeURIComponent($('target').value);
+    const r = await post(url);
+    if (!r.ok) { $('msg').textContent = tr(r.error); $('msg').className = 'msg err'; }
+  } catch (e) {}
+  busy = false; poll();
+};
+async function watch(r, btn) {
+  // recordings are mp4 and play in the browser directly
+  $('ptitle').textContent = r.name;
+  const url = '/media?path=' + encodeURIComponent(r.path);
+  $('video').src = url; $('pdl').href = url + '&dl=1';
+  $('player').classList.add('on'); $('video').play().catch(() => {});
+}
+$('pclose').onclick = () => { const v = $('video'); v.pause(); v.removeAttribute('src'); v.load(); $('player').classList.remove('on'); };
+
+applyStatic();
+poll(); setInterval(poll, 1000); loadPs5(); setInterval(loadPs5, 30000);
+</script>
+</body>
+</html>
