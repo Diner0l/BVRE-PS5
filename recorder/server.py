@@ -633,7 +633,9 @@ def open_folder(path):
 
 def set_save_dir(path):
     global SAVE
-    path = os.path.abspath(os.path.expanduser((path or '').strip()))
+    raw = (path or '').strip().strip('"')
+    if len(raw) < 3: return False, M('need_folder')   # an empty field must not mean "the current folder"
+    path = os.path.abspath(os.path.expanduser(raw))
     try: os.makedirs(path, exist_ok=True)
     except OSError as e: return False, M('error_detail', detail=str(e))
     SAVE = path; save_config(save_dir=path)

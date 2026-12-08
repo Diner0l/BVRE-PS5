@@ -10,6 +10,18 @@ start and stop it from the PS5 itself.
 The interface is available in English, 中文, 日本語, Русский, Español and Italiano. Switch with the 🌐 button at
 the top right; the choice is remembered.
 
+## Built-in capture vs BVRE-PS5
+
+The same spot, recorded twice on the same PS5: once with the console's own capture, once with BVRE-PS5 on the
+console. The built-in capture gave **1080p, VP9, 15.9 Mbit/s**; BVRE-PS5 gave **1440p, H.264, 52.6 Mbit/s**.
+
+![PS5 built-in capture vs BVRE-PS5: full frames and 2x zoomed crops](docs/compare.jpg)
+
+▶ **[Side-by-side video, 12 s](docs/compare_bridge.mp4)**, with a 2× zoom on the distant bridge (left: built-in,
+right: BVRE-PS5). It is also attached to the [release](../../releases/latest).
+
+<p align="center"><img src="docs/ui.png" width="720" alt="The BVRE-PS5 page in English and Japanese, recording on the PS5"></p>
+
 ## Two ways to record
 
 | | To the PC | On the PS5 |
