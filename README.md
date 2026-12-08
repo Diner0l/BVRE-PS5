@@ -3,8 +3,8 @@
 **Best Video Recorder Ever for PS5**: the console records gameplay straight into its own storage at a far higher
 bitrate than the built-in capture. No capture card, no PC needed while recording.
 
-Record PS5 gameplay at a **much higher bitrate than the console's built-in capture**: 1440p, 60 fps, H.264 at
-roughly 30–100 Mbit/s, with no re-encoding. You control it from a small web page on your PC or phone. You can also
+Record PS5 gameplay at a **much higher bitrate than the console's built-in capture**: up to 1440p (depending on your screen, see
+below), 60 fps, H.264 at roughly 30–100 Mbit/s, with no re-encoding. You control it from a small web page on your PC or phone. You can also
 start and stop it from the PS5 itself.
 
 The interface is available in English, 中文, 日本語, Русский, Español and Italiano. Switch with the 🌐 button at
@@ -41,8 +41,12 @@ shows what happened and whether the network, the PC's disk or the console was at
 * A jailbreak setup that provides:
   * an **FTP server on port 2121**;
   * **Payload Manager by PLK on port 8084**, which the recorder uses to start its payload.
-* Video output **1440p** (or 1080p), **HDR off**, **120 Hz off**. The capture follows the console's video output, so
-  1440p output is needed for 1440p recordings.
+* Video output **1440p** (or 1080p), **HDR off**, **120 Hz off**.
+* **The recording resolution depends on your screen.** The capture follows the console's video output, and the PS5
+  offers only the resolutions your TV or monitor accepts:
+  * a 1080p TV or monitor gives 1080p recordings;
+  * a 1440p monitor, or a 4K TV with the output set to 1440p or 2160p, gives 1440p recordings.
+  * 4K capture is not offered yet.
 
 **PC** (Windows, macOS or Linux)
 * Python 3.9 or newer.
