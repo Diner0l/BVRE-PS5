@@ -9,11 +9,22 @@ License: GPL-3.0 (see LICENSE). Uses PlayBridge (https://github.com/ramalhoboss/
 import ftplib, hashlib, io, json, os, re, shutil, socket, struct, subprocess, sys, threading, time, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
-CONFIG = os.path.join(HERE, 'config.json')
+FROZEN = getattr(sys, 'frozen', False)   # BVRE-PS5.exe (PyInstaller): bundled files in sys._MEIPASS, settings next to the exe
+if FROZEN:
+    HERE = ROOT = sys._MEIPASS
+    DATA = os.path.dirname(sys.executable)
+    try:
+        open(os.path.join(DATA, '.write_test'), 'w').close(); os.remove(os.path.join(DATA, '.write_test'))
+    except OSError:                       # e.g. unpacked into Program Files: keep the settings in %APPDATA%
+        DATA = os.path.join(os.environ.get('APPDATA') or os.path.expanduser('~'), 'BVRE-PS5'); os.makedirs(DATA, exist_ok=True)
+else:
+    HERE = os.path.dirname(os.path.abspath(__file__))
+    ROOT = os.path.dirname(HERE)
+    DATA = HERE
+CONFIG = os.path.join(DATA, 'config.json')
 PORT = int(os.environ.get('PS5REC_PORT', '8790'))
 PBREC = os.path.join(HERE, 'pbrec.py')
+PBREC_CMD = [sys.executable, '--pbrec'] if FROZEN else [sys.executable, '-u', PBREC]   # the exe runs the receiver as a child of itself
 PB_ELF = os.path.join(ROOT, 'payload', 'bin', 'PlayBridge_local.elf')        # streaming + recording on the console
 AUTOREC_ELF = os.path.join(ROOT, 'payload', 'bin', 'ps5-recorder.elf')       # the PS5 menu entry (Payload Manager)
 PB_REMOTE = '/data/pldmgr/payloads/playbridge/PlayBridge_local_%s.elf' % hashlib.sha256(open(PB_ELF, 'rb').read()).hexdigest()[:8]
@@ -250,7 +261,7 @@ def install_menu_entry():
 
 # ---- drop log ----------------------------------------------------------------------------------------------------------
 MIN_PART = 30   # s: after a drop, continue into a new file only if the dropped part ran this long (a dead console must not loop)
-DROPS = os.path.join(HERE, 'drops.log')
+DROPS = os.path.join(DATA, 'drops.log')
 drops_lock = threading.Lock()
 sess = {'t0': 0.0, 'drops': 0, 'stalls': 0, 'files': []}
 
@@ -373,8 +384,8 @@ def launch(base, preset):
     global proc, out_base
     if not ensure_playbridge(): raise UErr('capture_not_started')
     res, codec, mbps = PRESETS[preset]
-    env = dict(os.environ, PS5REC_FFMPEG=FF)
-    p = subprocess.Popen([sys.executable, '-u', PBREC, base, '--host', PS5, '--res', res, '--codec', codec, '--mbps', str(mbps), '--container', 'mp4'],
+    env = dict(os.environ, PS5REC_FFMPEG=FF, PS5REC_PB_ELF=PB_ELF)
+    p = subprocess.Popen(PBREC_CMD + [base, '--host', PS5, '--res', res, '--codec', codec, '--mbps', str(mbps), '--container', 'mp4'],
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', creationflags=NOWIN, env=env)
     with lock:
         proc, out_base = p, base
@@ -563,8 +574,8 @@ def _ps5_fetch(name):
         base = os.path.join(SAVE, stem); n = 2
         while any(os.path.exists(base + e) for e in ('.mkv', '.mp4', '.h264')): base = os.path.join(SAVE, f'{stem}_{n}'); n += 1
         with lock: st['fetch']['phase'] = 'convert'
-        r = subprocess.run([sys.executable, '-u', PBREC, base, '--from-psav', local, '--container', 'mp4'], capture_output=True, text=True,
-                           encoding='utf-8', errors='replace', creationflags=NOWIN, env=dict(os.environ, PS5REC_FFMPEG=FF))
+        r = subprocess.run(PBREC_CMD + [base, '--from-psav', local, '--container', 'mp4'], capture_output=True, text=True,
+                           encoding='utf-8', errors='replace', creationflags=NOWIN, env=dict(os.environ, PS5REC_FFMPEG=FF, PS5REC_PB_ELF=PB_ELF))
         print(r.stdout[-2000:], flush=True)
         mp4 = base + '.mp4'
         if r.returncode != 0 or not os.path.exists(mp4) or os.path.getsize(mp4) == 0: raise RuntimeError('not muxed: ' + (r.stdout + r.stderr)[-300:])
@@ -738,6 +749,14 @@ class H(BaseHTTPRequestHandler):
         else: return self.send(404, '{}')
         self.js({'ok': not err, 'error': err}, 200 if not err else 409)
 
+
+if __name__ == '__main__' and sys.argv[1:2] == ['--pbrec']:   # BVRE-PS5.exe --pbrec ...: the receiver (pbrec.py) inside the exe
+    sys.argv = [sys.argv[0]] + sys.argv[2:]
+    sys.stdout.reconfigure(line_buffering=True)
+    sys.path.insert(0, HERE)
+    import pbrec
+    pbrec.main()
+    sys.exit(0)
 
 if __name__ == '__main__':
     os.makedirs(SAVE, exist_ok=True)

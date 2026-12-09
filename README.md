@@ -10,6 +10,25 @@ start and stop it from the PS5 itself.
 The interface is available in English, 中文, 日本語, Русский, Español and Italiano. Switch with the 🌐 button at
 the top right; the choice is remembered.
 
+## Download
+
+**[⬇ Latest release](https://github.com/Diner0l/BVRE-PS5/releases/latest)**
+
+| Your PC | Download | Start |
+|---|---|---|
+| **Windows** | `BVRE-PS5-v1.2.0-windows.zip` | Unpack it and double-click **`BVRE-PS5.exe`**. You don't need Python or anything else. |
+| **macOS / Linux** | `BVRE-PS5-v1.2.0-mac-linux.zip` | Unpack it and run `./start.sh` (needs Python 3.9+). |
+
+After that:
+1. The page opens in your browser.
+2. The app finds your PS5 and starts the capture payload on it by itself. You don't need to copy anything to the console.
+3. Press **Record**.
+
+What the PS5 needs is listed under [Requirements](#requirements).
+
+> **Windows says "Windows protected your PC"?** Click **More info**, then **Run anyway**. The app is not code-signed.
+> If the firewall asks, allow **Private networks**. The app needs this to reach the PS5 and to let your phone open the page.
+
 ## Built-in capture vs BVRE-PS5
 
 The same spot, recorded twice on the same PS5: once with the console's own capture, once with BVRE-PS5 on the
@@ -53,19 +72,22 @@ shows what happened and whether the network, the PC's disk or the console was at
   you get.
 
 **PC** (Windows, macOS or Linux)
-* Python 3.9 or newer.
-* `pip install -r requirements.txt`, which installs `imageio-ffmpeg`, a bundled ffmpeg. An `ffmpeg` already on PATH
-  also works.
+* **Windows:** nothing. The app from the release has Python and ffmpeg inside.
+* **macOS / Linux, or running from source:** Python 3.9 or newer. Run `pip install -r requirements.txt` to install
+  `imageio-ffmpeg`, which bundles ffmpeg. An `ffmpeg` already on PATH also works.
 * The PC and the PS5 in the same home network.
 
 ## Start
 
+**Windows:** double-click `BVRE-PS5.exe` from the release zip (see [Download](#download)).
+
+**From source** (any OS):
 ```
 pip install -r requirements.txt
 python recorder/server.py
 ```
 
-On Windows you can double-click `start_windows.bat`. The page opens at `http://localhost:8790`. The page also shows
+On Windows you can also double-click `start_windows.bat` in the source folder. The page opens at `http://localhost:8790`. The page also shows
 the link for your phone (same Wi-Fi). If you use [Tailscale](https://tailscale.com), it shows one more link that works
 from anywhere.
 

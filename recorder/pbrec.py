@@ -13,7 +13,7 @@ def _ffmpeg():
         import shutil
         return shutil.which('ffmpeg') or 'ffmpeg'
 FF = _ffmpeg()
-PB_ELF = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'payload', 'bin', 'PlayBridge_local.elf')
+PB_ELF = os.environ.get('PS5REC_PB_ELF') or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'payload', 'bin', 'PlayBridge_local.elf')
 HDR = struct.Struct('<4sBBHIQQI')
 RES = {'1080': 4, '1440': 5, '2160': 6}
 OK_RATES = {('h264', 4): (8, 12, 16, 20, 30), ('h264', 5): (20, 30, 50), ('h264', 6): (40, 60, 80),
