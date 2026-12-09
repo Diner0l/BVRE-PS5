@@ -22,6 +22,7 @@ else:
     ROOT = os.path.dirname(HERE)
     DATA = HERE
 CONFIG = os.path.join(DATA, 'config.json')
+VERSION = '1.2.1'
 PORT = int(os.environ.get('PS5REC_PORT', '8790'))
 PBREC = os.path.join(HERE, 'pbrec.py')
 PBREC_CMD = [sys.executable, '--pbrec'] if FROZEN else [sys.executable, '-u', PBREC]   # the exe runs the receiver as a child of itself
@@ -667,7 +668,7 @@ def status():
     except OSError: free = 0
     s['free_gb'] = round(free / 1e9, 1); s['free_min'] = int(free / (PRESETS[s['preset']][2] * 1e6 / 8 * 1.03) / 60)
     s['save_dir'] = SAVE
-    s['recordings'] = recordings(); s['presets'] = list(PRESETS)
+    s['recordings'] = recordings(); s['presets'] = list(PRESETS); s['app'] = 'BVRE-PS5 ' + VERSION
     s['ps5_ip'] = PS5
     s['links'] = {'home': ['http://%s:%d' % (i, PORT) for i in home_ips()], 'tailscale': ['http://%s:%d' % (i, PORT) for i in tailscale_ips()]}
     return s
@@ -758,14 +759,59 @@ if __name__ == '__main__' and sys.argv[1:2] == ['--pbrec']:   # BVRE-PS5.exe --p
     pbrec.main()
     sys.exit(0)
 
+class Server(ThreadingHTTPServer):
+    # On Windows SO_REUSEADDR lets a second program bind the same port without an error, and the two then share the
+    # requests. So no reuse there, and SO_EXCLUSIVEADDRUSE keeps others from binding over us.
+    allow_reuse_address = sys.platform != 'win32'
+    daemon_threads = True
+
+    def server_bind(self):
+        if sys.platform == 'win32' and hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+def running_bvre(port):
+    """True if BVRE-PS5 already answers on this port (a second start then only opens its page)."""
+    try:
+        d = json.load(urllib.request.urlopen('http://127.0.0.1:%d/api/status' % port, timeout=2))
+        return isinstance(d, dict) and str(d.get('app', '')).startswith('BVRE-PS5')
+    except Exception:
+        return False
+
+
+def open_server():
+    """(web server, port): PORT, or the next free port (up to +19) if another program uses it.
+    (None, port) if BVRE-PS5 already runs on that port."""
+    global PORT
+    first = PORT
+    for port in range(first, first + 20):
+        try:
+            srv = Server(('0.0.0.0', port), H)
+        except OSError:
+            if running_bvre(port): return None, port
+            continue
+        PORT = port
+        return srv, port
+    sys.exit('BVRE-PS5: ports %d-%d are all in use. Close the program that uses them, or set PS5REC_PORT.' % (first, first + 19))
+
+
 if __name__ == '__main__':
+    first_port = PORT
+    srv, port = open_server()
+    browser = '--no-browser' not in sys.argv
+    if browser: import webbrowser
+    if srv is None:
+        print('BVRE-PS5 is already running: http://localhost:%d' % port)
+        print('Opening its page. This window closes by itself.', flush=True)
+        if browser: webbrowser.open('http://localhost:%d' % port)
+        time.sleep(4); sys.exit(0)
     os.makedirs(SAVE, exist_ok=True)
-    print('BVRE-PS5 is running.')
+    print('BVRE-PS5 %s is running.' % VERSION)
+    if PORT != first_port: print('  Port %d is used by another program, so BVRE-PS5 uses port %d.' % (first_port, PORT))
     print('  On this PC:      http://localhost:%d' % PORT)
     for i in home_ips(): print('  From a phone:    http://%s:%d' % (i, PORT))
     print('Keep this window open while you record.\n', flush=True)
-    if '--no-browser' not in sys.argv:
-        import webbrowser
-        threading.Timer(1.0, lambda: webbrowser.open('http://localhost:%d' % PORT)).start()
+    if browser: threading.Timer(1.0, lambda: webbrowser.open('http://localhost:%d' % PORT)).start()
     threading.Thread(target=find_ps5, daemon=True).start()
-    ThreadingHTTPServer(('0.0.0.0', PORT), H).serve_forever()
+    srv.serve_forever()
