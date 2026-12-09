@@ -17,7 +17,7 @@ the top right; the choice is remembered.
 | Your PC | Download | Start |
 |---|---|---|
 | **Windows** | `BVRE-PS5-v1.2.0-windows.zip` | Unpack it and double-click **`BVRE-PS5.exe`**. You don't need Python or anything else. |
-| **macOS / Linux** | `BVRE-PS5-v1.2.0-mac-linux.zip` | Unpack it and run `./start.sh` (needs Python 3.9+). |
+| **macOS / Linux** | `BVRE-PS5-v1.2.0-mac-linux.zip` | Unpack it. Run `pip3 install -r requirements.txt` once, then `./start.sh`. Needs Python 3.9+. |
 
 After that:
 1. The page opens in your browser.
