@@ -222,10 +222,11 @@ static void helpers_begin(load_fn load){
  if(!helpers_started){helpers_started=1;control_start(load);mic_start(load);}
 }
 /* TEST BUILD for firmware 12.20 (issue #1). The 12.20 offsets were reported by a tester and are NOT verified yet:
- * the log lists the set in use, so a wrong one is easy to spot. Order: libSceAvcap2 status query, codec header;
+ * the log lists the set in use, so a wrong one is easy to spot. Test 2: channel 0x11f0 never returned (the log stopped after
+ * "Resource request"); register/unregister/request/check equal 13.60, so channel takes the 13.60 value 0x1840 too. Order: libSceAvcap2 status query, codec header;
  * libSceResourceArbitrator register, unregister, request, check state, channel. */
 typedef struct{uint32_t fw;uintptr_t status,header,reg,unreg,req,check,chan;}fw_offsets;
-static const fw_offsets FW_TABLE[]={{0x1360,0x1750,0x1450,0xdb0,0xee0,0x10b0,0x1160,0x1840},{0x1220,0x0f10,0x0360,0xdb0,0xee0,0x10b0,0x1160,0x11f0}};
+static const fw_offsets FW_TABLE[]={{0x1360,0x1750,0x1450,0xdb0,0xee0,0x10b0,0x1160,0x1840},{0x1220,0x0f10,0x0360,0xdb0,0xee0,0x10b0,0x1160,0x1840}};
 static const fw_offsets*fwo;
 static const fw_offsets*fw_find(uint32_t v){for(size_t i=0;i<sizeof FW_TABLE/sizeof FW_TABLE[0];i++)if((v>>16)==FW_TABLE[i].fw)return&FW_TABLE[i];return 0;}
 static int stream_main(void){logf=fopen("/data/ps5screen-av3.txt","w");if(!logf)return 1;LOG("PlayBridge capture v1.3 pid=%d fw=%08x\n",getpid(),kernel_get_fw_version());fwo=fw_find(kernel_get_fw_version());if(!fwo){LOG("unsupported firmware\n");fclose(logf);return 9;}LOG("TEST BUILD 12.20: offsets for %x: status %lx header %lx register %lx unregister %lx request %lx check %lx channel %lx\n",(unsigned)fwo->fw,(unsigned long)fwo->status,(unsigned long)fwo->header,(unsigned long)fwo->reg,(unsigned long)fwo->unreg,(unsigned long)fwo->req,(unsigned long)fwo->check,(unsigned long)fwo->chan);secure_start();send_failed_told=0;LOG("Secured: %s\n",secure_on?"yes, only the PC that sent this payload connects":"no, a payload loaded by hand");if(!autorec){LOG("Listening TCP 9076 for %llu seconds...\n",(unsigned long long)(viewer_wait_ms/1000));viewer_listener=open_listener();if(viewer_listener<0){LOG("No viewer or socket error errno=%d\n",errno);fclose(logf);return 14;}
